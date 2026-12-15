@@ -399,7 +399,7 @@
         <li class="nav-header">Navigasi Utama</li>
         <li>
             <div class="nav-link-item active" id="toggleDashboardMenu" role="button" aria-expanded="true">
-                <span><i class="bi bi-grid-1x2-fill me-2"></i> Dashboards</span>
+                <span><i class="bi bi-grid-1x2-fill me-2"></i> Keuangan & Audit</span>
                 <i class="bi bi-chevron-down chevron-icon"></i>
             </div>
             <ul class="sidebar-submenu" id="dashboardSubmenu">
@@ -415,6 +415,13 @@
             <a href="#bagian-input" class="nav-link-item">
                 <span><i class="bi bi-receipt-cutoff me-2"></i> Input RAB & Nota</span>
                 <span class="badge rounded-pill" style="background-color: var(--pantas-caramel); font-size: 0.65rem;">CRUD</span>
+            </a>
+        </li>
+
+        <li class="nav-header">Modul Lainnya</li>
+        <li>
+            <a href="{{ route('pantas.proyek') }}" class="nav-link-item">
+                <span><i class="bi bi-house-heart-fill me-2"></i> Proyek & Bansos</span>
             </a>
         </li>
     </ul>
