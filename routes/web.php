@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\KeuanganController;
 use App\Http\Controllers\ProyekController;
+use App\Http\Controllers\WargaController;
 
 Route::get('/', function () {
     return redirect('/keuangan');
@@ -30,4 +31,14 @@ Route::prefix('proyek')->name('pantas.')->group(function () {
     Route::post('/milestone', [ProyekController::class, 'storeMilestone'])->name('milestone.store');
     Route::post('/milestone/{id}/selesai', [ProyekController::class, 'selesaiMilestone'])->name('milestone.selesai');
     Route::post('/bansos', [ProyekController::class, 'storeBansos'])->name('bansos.store');
+});
+
+Route::prefix('warga')->name('pantas.')->group(function () {
+    Route::get('/', [WargaController::class, 'index'])->name('warga');
+    Route::get('/prioritas', [WargaController::class, 'prioritas'])->name('warga.prioritas');
+    Route::get('/verifikasi-donasi', [WargaController::class, 'verifikasiDonasi'])->name('warga.verifikasi');
+    Route::post('/verifikasi-donasi/{id}', [WargaController::class, 'setujuiDonasi'])->name('donasi.verifikasi');
+    Route::get('/input', [WargaController::class, 'input'])->name('warga.input');
+    Route::post('/store', [WargaController::class, 'storeWarga'])->name('warga.store');
+    Route::post('/survei', [WargaController::class, 'storeSurvei'])->name('survei.store');
 });

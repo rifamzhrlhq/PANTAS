@@ -245,6 +245,29 @@
                 <span><i class="bi bi-plus-circle me-2"></i> Input Proyek & Donasi</span>
             </a>
         </li>
+
+        <!-- MODUL 3: WARGA & SURVEI -->
+        <li class="nav-header">Warga & Survei</li>
+        <li>
+            <a href="{{ route('pantas.warga') }}" class="nav-link-item {{ request()->routeIs('pantas.warga') ? 'active' : '' }}">
+                <span><i class="bi bi-person-lines-fill me-2"></i> Katalog Kelayakan</span>
+            </a>
+        </li>
+        <li>
+            <a href="{{ route('pantas.warga.prioritas') }}" class="nav-link-item {{ request()->routeIs('pantas.warga.prioritas') ? 'active' : '' }}">
+                <span><i class="bi bi-house-exclamation-fill me-2"></i> Prioritas & Bansos</span>
+            </a>
+        </li>
+        <li>
+            <a href="{{ route('pantas.warga.verifikasi') }}" class="nav-link-item {{ request()->routeIs('pantas.warga.verifikasi') ? 'active' : '' }}">
+                <span><i class="bi bi-patch-check-fill me-2"></i> Verifikasi Donasi</span>
+            </a>
+        </li>
+        <li>
+            <a href="{{ route('pantas.warga.input') }}" class="nav-link-item {{ request()->routeIs('pantas.warga.input') ? 'active' : '' }}">
+                <span><i class="bi bi-person-plus-fill me-2"></i> Input Warga & Survei</span>
+            </a>
+        </li>
     </ul>
 </aside>
 
