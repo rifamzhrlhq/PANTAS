@@ -11,124 +11,137 @@
     </div>
 @endif
 
-<div class="row g-4">
-    <!-- Donasi Belum Terverifikasi -->
-    <div class="col-12">
-        <div class="widget-card accent-top">
-            <div class="widget-header d-flex justify-content-between align-items-center">
-                <h6 class="fw-bold mb-0">
-                    <i class="bi bi-shield-exclamation me-2 text-warning"></i>
-                    Antrean Donasi Belum Terverifikasi
-                </h6>
-                <span class="badge bg-warning text-dark">{{ count($belum_verifikasi) }} Menunggu</span>
-            </div>
-            <div class="widget-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0 small">
-                        <thead class="table-light">
+@if($errors->any())
+    <div class="alert alert-danger alert-dismissible fade show small" role="alert">
+        <ul class="mb-0 ps-3">
+            @foreach($errors->all() as $error)
+                <li>{{ $error }}</li>
+            @endforeach
+        </ul>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+@endif
+
+<div class="col-12">
+    <div class="widget-card">
+        <div class="widget-header">
+            <h6 class="fw-bold mb-0">
+                <i class="bi bi-clock-history me-2" style="color: var(--pantas-caramel, #B87333);"></i>
+                Riwayat Donasi Pribadi Warga
+            </h6>
+        </div>
+        <div class="widget-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                        <tr>
+                            <th>ID Donasi</th>
+                            <th>Tanggal</th>
+                            <th>Nama Donatur</th>
+                            <th>Tujuan Donasi</th>
+                            <th>Jenis &amp; Keterangan</th>
+                            <th class="text-end">Nilai (Rp)</th>
+                            <th class="text-center" style="width: 110px;">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($riwayat_donasi as $r)
                             <tr>
-                                <th>ID Donasi</th>
-                                <th>Tanggal</th>
-                                <th>Donatur</th>
-                                <th>Proyek</th>
-                                <th>Jenis & Keterangan</th>
-                                <th class="text-end">Nilai (Rp)</th>
-                                <th>Status</th>
-                                <th class="text-center">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse($belum_verifikasi as $d)
-                                <tr>
-                                    <td class="fw-semibold">{{ $d->id_donasi }}</td>
-                                    <td>{{ $d->tgl_donasi }}</td>
-                                    <td>{{ $d->nama_donatur }}</td>
-                                    <td>{{ $d->id_proyek ?? 'Kas Bansos Umum' }}</td>
-                                    <td>
-                                        <span class="fw-semibold">{{ $d->jenis_donasi }}</span>
-                                        <div class="text-muted" style="font-size: 0.75rem;">{{ $d->keterangan_donasi }} (Qty: {{ $d->qty_donasi }})</div>
-                                    </td>
-                                    <td class="text-end fw-bold">Rp {{ number_format($d->nilai_donasi_rp ?? 0, 0, ',', '.') }}</td>
-                                    <td><span class="badge bg-secondary">{{ $d->status_verifikasi ?? 'Pending' }}</span></td>
-                                    <td class="text-center">
-                                        <form action="{{ route('pantas.donasi.verifikasi', $d->id_donasi) }}" method="POST" class="d-inline">
+                                <td class="fw-semibold">{{ $r->id_donasi }}</td>
+                                <td>{{ $r->tgl_donasi }}</td>
+                                <td>
+                                    <div class="fw-semibold">{{ $r->nama_donatur }}</div>
+                                    <div class="text-muted" style="font-size: 0.75rem;">{{ $r->rt }}/{{ $r->rw }}</div>
+                                </td>
+                                <td>{{ $r->tujuan_donasi }}</td>
+                                <td>
+                                    <div class="fw-semibold">{{ $r->jenis_donasi }}</div>
+                                    <div class="text-muted" style="font-size: 0.75rem;">{{ $r->keterangan_donasi }}</div>
+                                </td>
+                                <td class="text-end fw-bold">Rp {{ number_format($r->nilai_donasi_rp ?? 0, 0, ',', '.') }}</td>
+                                <td class="text-center">
+                                    <div class="d-flex justify-content-center gap-1">
+                                        <!-- Tombol Edit -->
+                                        <button type="button" class="btn btn-outline-primary btn-sm py-1 px-2"
+                                                data-bs-toggle="modal" data-bs-target="#editRiwayatModal{{ $r->id_donasi }}"
+                                                title="Edit Donasi">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+
+                                        <!-- Tombol Hapus -->
+                                        <form action="{{ route('pantas.donasi.batal', $r->id_donasi) }}" method="POST" class="d-inline">
                                             @csrf
-                                            <button type="submit" class="btn btn-success btn-sm py-1 px-2" onclick="return confirm('Verifikasi donasi {{ $d->id_donasi }}?')">
-                                                <i class="bi bi-check-lg me-1"></i>Verifikasi
+                                            @method('DELETE')
+                                            <button type="submit" class="btn btn-outline-danger btn-sm py-1 px-2" title="Hapus Donasi"
+                                                    onclick="return confirm('Yakin ingin menghapus riwayat donasi {{ $r->id_donasi }} dari {{ $r->nama_donatur }}?')">
+                                                <i class="bi bi-trash"></i>
                                             </button>
                                         </form>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="8" class="text-center text-muted py-4">
-                                        <i class="bi bi-check2-all text-success me-1"></i>Semua donasi sudah terverifikasi.
-                                    </td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Riwayat Donasi Pribadi -->
-    <div class="col-12">
-        <div class="widget-card">
-            <div class="widget-header">
-                <h6 class="fw-bold mb-0">
-                    <i class="bi bi-clock-history me-2" style="color: var(--pantas-caramel, #B87333);"></i>
-                    Riwayat Donasi Pribadi Warga
-                </h6>
-            </div>
-            <div class="widget-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0 small">
-                        <thead class="table-light">
-                            <tr>
-                                <th>ID Donasi</th>
-                                <th>Tanggal</th>
-                                <th>Nama Donatur</th>
-                                <th>Tujuan Donasi</th>
-                                <th>Jenis & Keterangan</th>
-                                <th class="text-end">Nilai (Rp)</th>
-                                <th>Status</th>
+                                    </div>
+                                </td>
                             </tr>
-                        </thead>
-                        <tbody>
-                            @forelse($riwayat_donasi as $r)
-                                <tr>
-                                    <td>{{ $r->id_donasi }}</td>
-                                    <td>{{ $r->tgl_donasi }}</td>
-                                    <td>
-                                        <div class="fw-semibold">{{ $r->nama_donatur }}</div>
-                                        <div class="text-muted" style="font-size: 0.75rem;">RT {{ $r->rt }}/RW {{ $r->rw }}</div>
-                                    </td>
-                                    <td>{{ $r->tujuan_donasi }}</td>
-                                    <td>
-                                        {{ $r->jenis_donasi }}
-                                        <div class="text-muted" style="font-size: 0.75rem;">{{ $r->keterangan_donasi }}</div>
-                                    </td>
-                                    <td class="text-end fw-semibold">Rp {{ number_format($r->nilai_donasi_rp ?? 0, 0, ',', '.') }}</td>
-                                    <td>
-                                        @if(stripos($r->status_verifikasi ?? '', 'terverifikasi') !== false)
-                                            <span class="badge bg-success">{{ $r->status_verifikasi }}</span>
-                                        @else
-                                            <span class="badge bg-warning text-dark">{{ $r->status_verifikasi ?? 'Pending' }}</span>
-                                        @endif
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="7" class="text-center text-muted py-4">Belum ada riwayat donasi tercatat.</td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
+                        @empty
+                            <tr>
+                                <td colspan="7" class="text-center text-muted py-4">Belum ada riwayat donasi tercatat.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
             </div>
         </div>
     </div>
 </div>
+
+{{-- Modal Edit Riwayat Donasi --}}
+@foreach($riwayat_donasi as $r)
+<div class="modal fade" id="editRiwayatModal{{ $r->id_donasi }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form action="{{ route('pantas.donasi.update', $r->id_donasi) }}" method="POST">
+                @csrf
+                @method('PUT')
+                <div class="modal-header">
+                    <h6 class="modal-title fw-bold">Edit Donasi: {{ $r->id_donasi }}</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Tanggal Donasi</label>
+                        <input type="date" name="tgl_donasi" class="form-control form-control-sm" value="{{ $r->tgl_donasi }}" required>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Jenis Donasi</label>
+                            <select name="jenis_donasi" class="form-select form-select-sm" required>
+                                <option value="Uang Tunai" {{ ($r->jenis_donasi ?? '') === 'Uang Tunai' ? 'selected' : '' }}>Uang Tunai</option>
+                                <option value="Material Fisik" {{ ($r->jenis_donasi ?? '') === 'Material Fisik' ? 'selected' : '' }}>Material Fisik</option>
+                                <option value="Sembako" {{ ($r->jenis_donasi ?? '') === 'Sembako' ? 'selected' : '' }}>Sembako</option>
+                                <option value="Tenaga Kerja" {{ ($r->jenis_donasi ?? '') === 'Tenaga Kerja' ? 'selected' : '' }}>Tenaga Kerja</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Qty</label>
+                            <input type="number" name="qty_donasi" class="form-control form-control-sm" value="{{ $r->qty_donasi ?? 1 }}" min="1" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Keterangan Donasi</label>
+                        <input type="text" name="keterangan_donasi" class="form-control form-control-sm" value="{{ $r->keterangan_donasi }}" required>
+                    </div>
+                    <div class="mb-1">
+                        <label class="form-label small fw-semibold">Nilai Donasi (Rp)</label>
+                        <input type="number" name="nilai_donasi_rp" class="form-control form-control-sm" value="{{ $r->nilai_donasi_rp ?? 0 }}" min="0" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-sm text-white fw-semibold" style="background-color: var(--coffee-dark, #3E2723);">
+                        Simpan Perubahan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+@endforeach
 @endsection

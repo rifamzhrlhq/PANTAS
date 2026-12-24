@@ -17,6 +17,8 @@ Route::prefix('keuangan')->name('pantas.')->group(function () {
     Route::get('/transaksi', [KeuanganController::class, 'transaksi'])->name('keuangan.transaksi');
     Route::post('/rab', [KeuanganController::class, 'storeRab'])->name('rab.store');
     Route::post('/nota', [KeuanganController::class, 'storeNota'])->name('nota.store');
+    Route::put('/rab/{kode_rab}', [KeuanganController::class, 'updateRab'])->name('keuangan.rab.update');
+    Route::delete('/rab/{kode_rab}', [KeuanganController::class, 'destroyRab'])->name('keuangan.rab.destroy');
 });
 
 Route::prefix('proyek')->name('pantas.')->group(function () {
@@ -41,4 +43,6 @@ Route::prefix('warga')->name('pantas.')->group(function () {
     Route::get('/input', [WargaController::class, 'input'])->name('warga.input');
     Route::post('/store', [WargaController::class, 'storeWarga'])->name('warga.store');
     Route::post('/survei', [WargaController::class, 'storeSurvei'])->name('survei.store');
+    Route::put('/donasi/{id_donasi}', [WargaController::class, 'updateDonasi'])->name('donasi.update');
+    Route::delete('/donasi/{id_donasi}/batal', [WargaController::class, 'batalDonasi'])->name('donasi.batal');
 });

@@ -48,33 +48,158 @@ class KeuanganController extends Controller
         return view('pantas.keuangan.transaksi', [
             'proyek_list' => DB::table('proyek_bedah_rumah')->get(),
             'toko_list'   => DB::table('toko_mitra')->get(),
-            'rab_list'    => DB::table('item_kebutuhan_rab')->get(),
+            'rab_list'    => DB::table('item_kebutuhan_rab')->orderBy('id_proyek')->orderBy('kode_rab')->get(),
         ]);
     }
 
     public function storeRab(Request $request)
+{
+    $request->validate([
+        'id_proyek'                => 'required|string|max:15',
+        'items'                    => 'required|array|min:1',
+        'items.*.kategori_rab'     => 'required|string|max:80',
+        'items.*.nama_item_rab'    => 'required|string|max:150',
+        'items.*.satuan_rab'       => 'required|string|max:30',
+        'items.*.qty_rab'          => 'required|integer|min:1',
+        'items.*.harga_satuan_rab' => 'required|numeric|min:0',
+    ]);
+
+    // Ambil nomor urut terakhir untuk auto-generate kode RAB (RAB-01, RAB-02, dst.)
+    $lastCodes = DB::table('item_kebutuhan_rab')->pluck('kode_rab');
+    $maxNum = 0;
+    foreach ($lastCodes as $code) {
+        if (preg_match('/(\d+)$/', $code, $m)) {
+            $num = (int) $m[1];
+            if ($num > $maxNum) {
+                $maxNum = $num;
+            }
+        }
+    }
+
+    $dataInsert = [];
+    foreach ($request->items as $item) {
+        $maxNum++;
+        $autoKode = 'RAB-' . str_pad($maxNum, 2, '0', STR_PAD_LEFT);
+
+        $dataInsert[] = [
+            'kode_rab'         => $autoKode,
+            'id_proyek'        => $request->id_proyek,
+            'kategori_rab'     => $item['kategori_rab'],
+            'nama_item_rab'    => $item['nama_item_rab'],
+            'satuan_rab'       => $item['satuan_rab'],
+            'qty_rab'          => $item['qty_rab'],
+            'harga_satuan_rab' => $item['harga_satuan_rab'],
+        ];
+    }
+
+    DB::table('item_kebutuhan_rab')->insert($dataInsert);
+
+    return back()->with('success', count($dataInsert) . ' barang berhasil ditambahkan ke proyek ' . $request->id_proyek . ' (Kode RAB dibuat otomatis).');
+}
+
+public function updateRab(Request $request, $kode_rab)
+{
+    $validated = $request->validate([
+        'kode_rab_baru'    => 'required|string|max:15',
+        'kategori_rab'     => 'required|string|max:80',
+        'nama_item_rab'    => 'required|string|max:150',
+        'satuan_rab'       => 'required|string|max:30',
+        'qty_rab'          => 'required|integer|min:1',
+        'harga_satuan_rab' => 'required|numeric|min:0',
+    ]);
+
+    $kodeBaru = trim($validated['kode_rab_baru']);
+
+    DB::transaction(function () use ($validated, $kode_rab, $kodeBaru) {
+        // Jika kode RAB TIDAK berubah -> update biasa
+        if ($kodeBaru === $kode_rab) {
+            DB::table('item_kebutuhan_rab')
+                ->where('kode_rab', $kode_rab)
+                ->update([
+                    'kategori_rab'     => $validated['kategori_rab'],
+                    'nama_item_rab'    => $validated['nama_item_rab'],
+                    'satuan_rab'       => $validated['satuan_rab'],
+                    'qty_rab'          => $validated['qty_rab'],
+                    'harga_satuan_rab' => $validated['harga_satuan_rab'],
+                ]);
+            return;
+        }
+
+        // Cek apakah kode baru SUDAH ADA di tabel (mode GABUNG / MERGE)
+        $target = DB::table('item_kebutuhan_rab')->where('kode_rab', $kodeBaru)->first();
+
+        if ($target) {
+            // 1. Pindahkan semua transaksi detail_belanja dari kode lama ke kode baru
+            $detailsLama = DB::table('detail_belanja')->where('kode_rab', $kode_rab)->get();
+            foreach ($detailsLama as $d) {
+                $existing = DB::table('detail_belanja')
+                    ->where('no_nota', $d->no_nota)
+                    ->where('kode_rab', $kodeBaru)
+                    ->first();
+
+                if ($existing) {
+                    // Jika di nota yang sama sudah ada kode baru, gabungkan qty & subtotal
+                    DB::table('detail_belanja')
+                        ->where('no_nota', $d->no_nota)
+                        ->where('kode_rab', $kodeBaru)
+                        ->update([
+                            'qty_belanja'         => $existing->qty_belanja + $d->qty_belanja,
+                            'subtotal_belanja_rp' => $existing->subtotal_belanja_rp + $d->subtotal_belanja_rp,
+                        ]);
+                    DB::table('detail_belanja')
+                        ->where('no_nota', $d->no_nota)
+                        ->where('kode_rab', $kode_rab)
+                        ->delete();
+                } else {
+                    DB::table('detail_belanja')
+                        ->where('no_nota', $d->no_nota)
+                        ->where('kode_rab', $kode_rab)
+                        ->update(['kode_rab' => $kodeBaru]);
+                }
+            }
+
+            // 2. Tambahkan qty item lama ke item tujuan
+            DB::table('item_kebutuhan_rab')
+                ->where('kode_rab', $kodeBaru)
+                ->update([
+                    'qty_rab' => $target->qty_rab + $validated['qty_rab'],
+                ]);
+
+            // 3. Hapus item lama
+            DB::table('item_kebutuhan_rab')->where('kode_rab', $kode_rab)->delete();
+        } else {
+            // Jika kode baru BELUM ada -> rename kode RAB secara aman
+            DB::statement('SET FOREIGN_KEY_CHECKS=0;');
+
+            DB::table('item_kebutuhan_rab')
+                ->where('kode_rab', $kode_rab)
+                ->update([
+                    'kode_rab'         => $kodeBaru,
+                    'kategori_rab'     => $validated['kategori_rab'],
+                    'nama_item_rab'    => $validated['nama_item_rab'],
+                    'satuan_rab'       => $validated['satuan_rab'],
+                    'qty_rab'          => $validated['qty_rab'],
+                    'harga_satuan_rab' => $validated['harga_satuan_rab'],
+                ]);
+
+            DB::table('detail_belanja')
+                ->where('kode_rab', $kode_rab)
+                ->update(['kode_rab' => $kodeBaru]);
+
+            DB::statement('SET FOREIGN_KEY_CHECKS=1;');
+        }
+    });
+
+    return back()->with('success', "Item RAB {$kode_rab} berhasil diperbarui" . ($kodeBaru !== $kode_rab ? " & digabung/diubah ke {$kodeBaru}." : '.'));
+}
+
+    public function destroyRab($kode_rab)
     {
-        $validated = $request->validate([
-            'kode_rab'         => 'required|string|max:15|unique:item_kebutuhan_rab,kode_rab',
-            'id_proyek'        => 'required|string|max:15',
-            'kategori_rab'     => 'required|string|max:80',
-            'nama_item_rab'    => 'required|string|max:150',
-            'satuan_rab'       => 'required|string|max:30',
-            'qty_rab'          => 'required|integer|min:1',
-            'harga_satuan_rab' => 'required|numeric|min:0',
-        ]);
+        DB::table('item_kebutuhan_rab')
+            ->where('kode_rab', $kode_rab)
+            ->delete();
 
-        DB::table('item_kebutuhan_rab')->insert([
-            'kode_rab'         => $validated['kode_rab'],
-            'id_proyek'        => $validated['id_proyek'],
-            'kategori_rab'     => $validated['kategori_rab'],
-            'nama_item_rab'    => $validated['nama_item_rab'],
-            'satuan_rab'       => $validated['satuan_rab'],
-            'qty_rab'          => $validated['qty_rab'],
-            'harga_satuan_rab' => $validated['harga_satuan_rab'],
-        ]);
-
-        return back()->with('success', 'Item kebutuhan RAB (' . $validated['kode_rab'] . ') berhasil ditambahkan.');
+        return back()->with('success', 'Item RAB (' . $kode_rab . ') berhasil dihapus.');
     }
 
     public function storeNota(Request $request)

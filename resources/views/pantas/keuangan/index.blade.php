@@ -59,7 +59,7 @@
                     </span>
                 </a>
                 <a href="{{ route('pantas.keuangan.audit') }}" class="text-decoration-none text-dark p-3 rounded-3 border d-flex justify-content-between align-items-center">
-                    <span>2. Harga Melebihi Pagu RAB</span>
+                    <span>2. Harga Melebihi RAB</span>
                     <span class="badge bg-danger">
                         {{ $audit_rab->where('selisih_harga_rp', '>', 0)->count() }} item
                     </span>

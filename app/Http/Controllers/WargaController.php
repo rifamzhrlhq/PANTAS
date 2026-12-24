@@ -44,12 +44,41 @@ class WargaController extends Controller
         return back()->with('success', 'Donasi ' . $id . ' berhasil diverifikasi.');
     }
 
-    // 4. Form Input Warga & Survei Kelayakan
     public function input()
     {
         return view('pantas.warga.input', [
             'daftar_warga' => DB::table('warga')->get(),
         ]);
+    }
+
+    public function updateDonasi(Request $request, $id_donasi)
+    {
+        $validated = $request->validate([
+            'tgl_donasi'        => 'required|date',
+            'jenis_donasi'      => 'required|string|max:50',
+            'qty_donasi'        => 'required|integer|min:1',
+            'keterangan_donasi' => 'required|string|max:255',
+            'nilai_donasi_rp'   => 'required|numeric|min:0',
+        ]);
+
+        DB::table('donasi_warga')
+            ->where('id_donasi', $id_donasi)
+            ->update([
+                'tgl_donasi'        => $validated['tgl_donasi'],
+                'jenis_donasi'      => $validated['jenis_donasi'],
+                'qty_donasi'        => $validated['qty_donasi'],
+                'keterangan_donasi' => $validated['keterangan_donasi'],
+                'nilai_donasi_rp'   => $validated['nilai_donasi_rp'],
+            ]);
+
+        return back()->with('success', "Data donasi {$id_donasi} berhasil diperbarui.");
+    }
+
+    public function batalDonasi($id_donasi)
+    {
+        DB::table('donasi_warga')->where('id_donasi', $id_donasi)->delete();
+
+        return back()->with('success', "Donasi {$id_donasi} berhasil dibatalkan/dihapus.");
     }
 
     public function storeWarga(Request $request)
@@ -85,7 +114,7 @@ class WargaController extends Controller
             'lokasi_aman_bencana'         => 'required|string|max:10',
             'akses_sanitasi_mck'          => 'required|string|max:10',
             'akses_air_bersih'            => 'required|string|max:10',
-            'rasio_cahaya_ventilasi_layak'=> 'required|string|max:10',
+            'rasio_cahaya_ventilasi_layak' => 'required|string|max:10',
             'status_kelayakan_hunian'     => 'required|string|max:50',
             'status_kemampuan_ekonomi'    => 'required|string|max:50',
             'keputusan_sistem'            => 'required|string|max:50',
